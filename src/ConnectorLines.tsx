@@ -1,5 +1,6 @@
 import React from 'react';
-import { MindMapNode, BRANCH_COLORS } from './types';
+import { BRANCH_COLORS, MindMapNode } from './types';
+import { NODE_WIDTH } from './constants';
 
 interface ConnectorLinesProps {
   root: MindMapNode;
@@ -18,8 +19,6 @@ export const ConnectorLines: React.FC<ConnectorLinesProps> = ({ root }) => {
   const connections: ConnectionData[] = [];
 
   const collectConnections = (parent: MindMapNode) => {
-    if (!parent.children) return;
-
     for (const child of parent.children) {
       if (
         parent.x !== undefined &&
@@ -27,25 +26,19 @@ export const ConnectorLines: React.FC<ConnectorLinesProps> = ({ root }) => {
         child.x !== undefined &&
         child.y !== undefined
       ) {
-        const isChildOnRight = (child.x ?? 0) >= (parent.x ?? 0);
-        const parentHalfW = (parent.width ?? 140) / 2;
-        const childHalfW = (child.width ?? 140) / 2;
-
-        const startX = isChildOnRight ? parent.x + parentHalfW : parent.x - parentHalfW;
-        const startY = parent.y;
-        const endX = isChildOnRight ? child.x - childHalfW : child.x + childHalfW;
-        const endY = child.y;
+        const isChildOnRight = child.x >= parent.x;
+        const parentHalfW = (parent.width ?? NODE_WIDTH) / 2;
+        const childHalfW = (child.width ?? NODE_WIDTH) / 2;
 
         const colorTheme = child.color ? BRANCH_COLORS[child.color] : undefined;
-        const lineColor = colorTheme ? colorTheme.lineColor : '#94a3b8';
 
         connections.push({
           id: `${parent.id}->${child.id}`,
-          startX,
-          startY,
-          endX,
-          endY,
-          color: lineColor,
+          startX: isChildOnRight ? parent.x + parentHalfW : parent.x - parentHalfW,
+          startY: parent.y,
+          endX: isChildOnRight ? child.x - childHalfW : child.x + childHalfW,
+          endY: child.y,
+          color: colorTheme ? colorTheme.lineColor : '#94a3b8',
         });
       }
       collectConnections(child);
@@ -57,7 +50,7 @@ export const ConnectorLines: React.FC<ConnectorLinesProps> = ({ root }) => {
   return (
     <g className="mindmap-connectors pointer-events-none">
       {connections.map((c) => {
-        // Draw smooth S-curve cubic bezier
+        // Smooth S-curve cubic bezier
         const dx = (c.endX - c.startX) / 2;
         const pathData = `M ${c.startX} ${c.startY} C ${c.startX + dx} ${c.startY}, ${c.endX - dx} ${c.endY}, ${c.endX} ${c.endY}`;
 

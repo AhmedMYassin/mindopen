@@ -1,7 +1,7 @@
-import { BoardData } from './types';
+import { NotesData } from './types';
 
-export const INITIAL_BOARD_DATA: BoardData = {
-  title: 'Sprint Planning & Ideas',
+export const INITIAL_NOTES_DATA: NotesData = {
+  title: 'Mind Notes Demo',
   items: [
     {
       id: 'sticky-1',
@@ -11,7 +11,7 @@ export const INITIAL_BOARD_DATA: BoardData = {
       width: 170,
       height: 170,
       text: '💡 Brainstorming\nIdeas for next sprint',
-      color: '#fef08a', // classic yellow sticky
+      color: '#fef08a',
     },
     {
       id: 'sticky-2',
@@ -21,7 +21,7 @@ export const INITIAL_BOARD_DATA: BoardData = {
       width: 170,
       height: 170,
       text: '🚀 Launch Plan\nBeta testing with users',
-      color: '#fed7aa', // orange/peach sticky
+      color: '#fed7aa',
     },
     {
       id: 'sticky-3',
@@ -30,8 +30,8 @@ export const INITIAL_BOARD_DATA: BoardData = {
       y: 120,
       width: 170,
       height: 170,
-      text: '🎨 UI & Themes\nMiro-like sticky notes & canvas',
-      color: '#bbf7d0', // green sticky
+      text: '🎨 UI & Themes\nSticky notes & canvas styling',
+      color: '#bbf7d0',
     },
     {
       id: 'card-1',
@@ -40,7 +40,7 @@ export const INITIAL_BOARD_DATA: BoardData = {
       y: 350,
       width: 260,
       height: 140,
-      text: '📋 Architecture Design\n• Real-time canvas\n• Freeform positioning\n• MindMap & Board synchronization',
+      text: '📋 Architecture Design\n• Freeform canvas\n• Drag, connect and resize notes\n• Import & export as JSON',
       color: '#ffffff',
     },
   ],

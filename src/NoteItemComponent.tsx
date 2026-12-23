@@ -1,43 +1,53 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { BoardItem } from './types';
+import React, { useEffect, useRef, useState } from 'react';
+import { NoteItem } from './types';
+import { NOTE_COLOR_PALETTE } from './constants';
 import { Trash2 } from 'lucide-react';
 
-interface BoardItemComponentProps {
-  item: BoardItem;
+interface NoteItemComponentProps {
+  item: NoteItem;
   isSelected: boolean;
-  onSelect: (id: string, e: React.MouseEvent) => void;
+  isConnectSource: boolean;
+  isConnecting: boolean;
+  autoEdit: boolean;
+  onAutoEditConsumed: (id: string) => void;
+  onSelect: (id: string) => void;
   onUpdateText: (id: string, text: string) => void;
   onDelete: (id: string) => void;
   onStartDrag: (id: string, e: React.MouseEvent) => void;
+  onStartResize: (id: string, e: React.MouseEvent) => void;
   onChangeColor: (id: string, color: string) => void;
 }
 
-const COLOR_PALETTE = [
-  { name: 'Yellow', value: '#fef08a' },
-  { name: 'Peach', value: '#fed7aa' },
-  { name: 'Green', value: '#bbf7d0' },
-  { name: 'Blue', value: '#bae6fd' },
-  { name: 'Purple', value: '#e9d5ff' },
-  { name: 'Pink', value: '#fbcfe8' },
-  { name: 'White', value: '#ffffff' },
-];
-
-export const BoardItemComponent: React.FC<BoardItemComponentProps> = ({
+export const NoteItemComponent: React.FC<NoteItemComponentProps> = ({
   item,
   isSelected,
+  isConnectSource,
+  isConnecting,
+  autoEdit,
+  onAutoEditConsumed,
   onSelect,
   onUpdateText,
   onDelete,
   onStartDrag,
+  onStartResize,
   onChangeColor,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(item.text);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const cancelledRef = useRef(false);
 
   useEffect(() => {
     setEditText(item.text);
   }, [item.text]);
+
+  // Enter edit mode for freshly created notes.
+  useEffect(() => {
+    if (autoEdit && !isEditing) {
+      setIsEditing(true);
+      onAutoEditConsumed(item.id);
+    }
+  }, [autoEdit, isEditing, item.id, onAutoEditConsumed]);
 
   useEffect(() => {
     if (isEditing && textareaRef.current) {
@@ -48,23 +58,30 @@ export const BoardItemComponent: React.FC<BoardItemComponentProps> = ({
 
   const handleFinishEditing = () => {
     setIsEditing(false);
+    if (cancelledRef.current) {
+      cancelledRef.current = false;
+      setEditText(item.text);
+      return;
+    }
     onUpdateText(item.id, editText.trim() === '' ? 'Untitled' : editText);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Escape') {
-      setIsEditing(false);
+      e.stopPropagation();
+      cancelledRef.current = true;
       setEditText(item.text);
+      textareaRef.current?.blur();
     }
   };
 
-  // Base style depending on type
   const isSticky = item.type === 'sticky';
-  const isCard = item.type === 'card';
-  const isShapeCircle = item.type === 'shape' && item.shapeType === 'circle';
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      aria-label={`Note: ${item.text}`}
       style={{
         transform: `translate(${item.x}px, ${item.y}px)`,
         width: item.width,
@@ -73,11 +90,11 @@ export const BoardItemComponent: React.FC<BoardItemComponentProps> = ({
         top: 0,
         left: 0,
       }}
-      className="group select-none"
+      className="group select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
       onMouseDown={(e) => {
         e.stopPropagation();
-        onSelect(item.id, e);
-        if (!isEditing) {
+        onSelect(item.id);
+        if (!isEditing && !isConnecting) {
           onStartDrag(item.id, e);
         }
       }}
@@ -86,24 +103,35 @@ export const BoardItemComponent: React.FC<BoardItemComponentProps> = ({
       }}
       onDoubleClick={(e) => {
         e.stopPropagation();
-        setIsEditing(true);
+        if (!isConnecting) setIsEditing(true);
+      }}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect(item.id);
+        }
       }}
     >
       {/* Visual Container */}
       <div
         style={{
           backgroundColor: item.color,
-          borderRadius: isShapeCircle ? '50%' : isSticky ? '4px' : '12px',
+          borderRadius: isSticky ? '4px' : '12px',
         }}
-        className={`w-full h-full p-3.5 flex flex-col justify-between transition-shadow relative ${
+        className={`relative w-full h-full p-3.5 flex flex-col justify-between transition-shadow ${
           isSticky
             ? 'shadow-md hover:shadow-lg'
-            : isCard
-            ? 'shadow-sm border border-slate-200 hover:shadow-md'
-            : 'border border-slate-300 shadow-sm'
-        } ${isSelected ? 'ring-2 ring-indigo-500 ring-offset-2' : ''}`}
+            : 'shadow-sm border border-slate-200 hover:shadow-md'
+        } ${
+          isConnectSource
+            ? 'ring-2 ring-emerald-500 ring-offset-2'
+            : isSelected
+              ? 'ring-2 ring-indigo-500 ring-offset-2'
+              : ''
+        }`}
       >
-        {/* Sticky Note Top fold / pin indicator subtle effect */}
+        {/* Sticky note top fold / pin indicator */}
         {isSticky && (
           <div className="absolute top-0 right-0 w-6 h-6 overflow-hidden pointer-events-none">
             <div className="w-12 h-12 bg-black/5 -rotate-45 transform origin-top-left -translate-y-6"></div>
@@ -116,6 +144,7 @@ export const BoardItemComponent: React.FC<BoardItemComponentProps> = ({
             <textarea
               ref={textareaRef}
               value={editText}
+              aria-label="Note text"
               onChange={(e) => setEditText(e.target.value)}
               onBlur={handleFinishEditing}
               onKeyDown={handleKeyDown}
@@ -129,27 +158,45 @@ export const BoardItemComponent: React.FC<BoardItemComponentProps> = ({
           )}
         </div>
 
-        {/* Selected Floating Mini-Toolbar */}
-        {isSelected && !isEditing && (
+        {/* Resize handle */}
+        {isSelected && !isEditing && !isConnecting && (
+          <button
+            type="button"
+            aria-label={`Resize ${item.text.split('\n')[0]}`}
+            title="Drag to resize"
+            onMouseDown={(e) => {
+              e.stopPropagation();
+              onStartResize(item.id, e);
+            }}
+            className="absolute -bottom-1.5 -right-1.5 w-4 h-4 rounded-full bg-white border-2 border-indigo-500 cursor-nwse-resize shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+          />
+        )}
+
+        {/* Selected floating mini-toolbar */}
+        {isSelected && !isEditing && !isConnecting && (
           <div
             className="absolute -top-11 left-0 flex items-center gap-1.5 bg-white/95 backdrop-blur-md px-2 py-1 rounded-xl shadow-lg border border-slate-200 z-30"
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Color Pickers */}
+            {/* Color pickers */}
             <div className="flex items-center gap-1">
-              {COLOR_PALETTE.map((c) => (
+              {NOTE_COLOR_PALETTE.map((color) => (
                 <button
-                  key={c.name}
+                  key={color.name}
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    onChangeColor(item.id, c.value);
+                    onChangeColor(item.id, color.value);
                   }}
-                  style={{ backgroundColor: c.value }}
+                  style={{ backgroundColor: color.value }}
+                  aria-label={`Color ${color.name}`}
                   className={`w-4 h-4 rounded-full border transition-transform hover:scale-125 cursor-pointer ${
-                    item.color === c.value ? 'border-slate-800 scale-110 shadow-sm' : 'border-slate-300'
+                    item.color === color.value
+                      ? 'border-slate-800 scale-110 shadow-sm'
+                      : 'border-slate-300'
                   }`}
-                  title={c.name}
+                  title={color.name}
                 />
               ))}
             </div>
@@ -158,12 +205,14 @@ export const BoardItemComponent: React.FC<BoardItemComponentProps> = ({
 
             {/* Delete button */}
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onDelete(item.id);
               }}
               className="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer"
               title="Delete Note"
+              aria-label="Delete note"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
