@@ -58,6 +58,25 @@ npm run lint       # ESLint
 npm run format     # Prettier
 ```
 
+## Deploying to GitHub Pages
+
+The app is deployed automatically on every push to `main` by
+`.github/workflows/deploy.yml`:
+
+1. Install dependencies (`npm ci`), run the tests, and build (`npm run build`).
+2. Upload `dist/` as a Pages artifact and deploy it.
+
+The Vite config uses a relative `base: './'`, so the same build works at the
+domain root and under the project subpath `https://<user>.github.io/mindopen/`.
+
+**One-time setup:** in the repository, open **Settings → Pages** and set
+**Source** to **GitHub Actions**. The next push to `main` (or a manual run of
+the workflow from the **Actions** tab) publishes the site at
+<https://ahmedmyassin.github.io/mindopen/>.
+
+No server is needed: the app is fully static, and data stays in each visitor's
+browser `localStorage`.
+
 ## Data format
 
 Exported files use version 2:
