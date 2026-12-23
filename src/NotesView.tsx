@@ -386,7 +386,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
     <>
       {/* Floating creation toolbar on the left */}
       <div
-        className="absolute left-6 top-20 z-40 flex flex-col gap-2 bg-white/95 backdrop-blur-md p-2 rounded-2xl shadow-md border border-slate-200"
+        className="absolute left-4 xl:left-6 top-20 z-40 flex flex-col gap-2 bg-white/95 backdrop-blur-md p-2 rounded-2xl shadow-md border border-slate-200"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <button

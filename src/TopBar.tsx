@@ -21,7 +21,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 }) => {
   return (
     <header
-      className="absolute top-4 left-6 z-50 flex items-center gap-3 bg-white/90 backdrop-blur-md px-4 py-2 rounded-2xl shadow-sm border border-slate-200"
+      className="absolute top-4 left-4 xl:left-6 z-50 max-w-[calc(100vw-2rem)] flex items-center gap-3 overflow-x-auto bg-white/90 backdrop-blur-md px-4 py-2 rounded-2xl shadow-sm border border-slate-200"
       onMouseDown={(e) => e.stopPropagation()}
     >
       <div

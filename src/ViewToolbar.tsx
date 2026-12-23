@@ -64,7 +64,7 @@ export const ViewToolbar: React.FC<ViewToolbarProps> = ({
 
   return (
     <div
-      className="absolute top-4 right-6 z-50 flex items-center gap-1.5 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-2xl shadow-sm border border-slate-200"
+      className="absolute top-20 xl:top-4 right-4 xl:right-6 z-50 max-w-[calc(100vw-2rem)] flex items-center gap-1.5 overflow-x-auto bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-2xl shadow-sm border border-slate-200"
       onMouseDown={(e) => e.stopPropagation()}
     >
       <button

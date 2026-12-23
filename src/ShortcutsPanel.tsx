@@ -12,7 +12,7 @@ export const ShortcutsPanel: React.FC<ShortcutsPanelProps> = ({ viewMode }) => {
     <div
       role="region"
       aria-label="Shortcuts and tips"
-      className="absolute top-18 right-6 z-50 bg-white/95 backdrop-blur-md p-4 rounded-2xl shadow-xl border border-slate-200 w-72 text-xs"
+      className="absolute top-36 xl:top-18 right-4 xl:right-6 z-50 bg-white/95 backdrop-blur-md p-4 rounded-2xl shadow-xl border border-slate-200 w-72 text-xs"
       onMouseDown={(e) => e.stopPropagation()}
     >
       <div className="font-semibold text-slate-800 mb-2">Shortcuts &amp; Tips</div>
