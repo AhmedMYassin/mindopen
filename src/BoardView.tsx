@@ -2,7 +2,7 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { BoardData, BoardItem, BoardItemType } from './types';
 import { BoardItemComponent } from './BoardItemComponent';
 import { BoardConnectors } from './BoardConnectors';
-import { StickyNote, Square, Link2, Trash2 } from 'lucide-react';
+import { StickyNote, Square, Link2 } from 'lucide-react';
 
 interface BoardViewProps {
   boardData: BoardData;

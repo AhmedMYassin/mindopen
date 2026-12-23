@@ -1,6 +1,5 @@
 import React from 'react';
 import { BoardItem, BoardConnector } from './types';
-import { X } from 'lucide-react';
 
 interface BoardConnectorsProps {
   items: BoardItem[];
