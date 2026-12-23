@@ -23,6 +23,7 @@ A client-side mind mapping and mind notes app. Everything runs in the browser; y
 ### Workspace
 
 - Both views share one undoable, auto-saved workspace (`WorkspaceData`).
+- Fresh workspaces start minimal: the Mind Map has only the `Central Topic` root, and Mind Notes is an empty canvas titled `Untitled Notes`.
 - Each view remembers its own pan/zoom position.
 - Import / export JSON (see [Data format](#data-format)).
 - Validation + migration of saved data; corrupt data is backed up and defaults are loaded with a warning banner.

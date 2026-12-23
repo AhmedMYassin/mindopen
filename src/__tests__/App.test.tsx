@@ -24,14 +24,23 @@ const switchToNotes = () => {
   fireEvent.click(screen.getByRole('button', { name: 'Mind Notes' }));
 };
 
+const countNoteItems = () => screen.queryAllByRole('button', { name: /^Note: / }).length;
+
+/** Adds a note through the left toolbar, replaces its text, and closes the editor. */
+const addNote = (kind: 'sticky' | 'card', text: string) => {
+  fireEvent.click(screen.getByTitle(kind === 'sticky' ? 'Add Sticky Note' : 'Add Card'));
+  const textarea = screen.getByLabelText('Note text');
+  fireEvent.change(textarea, { target: { value: text } });
+  fireEvent.blur(textarea);
+  return screen.getByRole('button', { name: `Note: ${text}` });
+};
+
 describe('Mind Map view', () => {
-  it('renders the starter map with branches on both sides', () => {
+  it('starts with only the central topic and no branches', () => {
     renderApp();
     const nodes = screen.getAllByRole('button', { name: /^Mind map node: / });
-    expect(nodes.length).toBeGreaterThan(1);
+    expect(nodes).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Mind map node: Central Topic' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Mind map node: Goals' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Mind map node: Risks' })).toBeTruthy();
   });
 
   it('adds, renames, deletes and undoes/redoes nodes', () => {
@@ -64,13 +73,13 @@ describe('Mind Map view', () => {
 
   it('reverts a text edit on Escape', () => {
     renderApp();
-    const node = screen.getByRole('button', { name: 'Mind map node: Goals' });
+    const node = screen.getByRole('button', { name: 'Mind map node: Central Topic' });
     fireEvent.doubleClick(node);
     const input = screen.getByLabelText('Node text') as HTMLInputElement;
     fireEvent.change(input, { target: { value: 'Changed' } });
     fireEvent.keyDown(input, { key: 'Escape' });
     fireEvent.blur(input);
-    expect(screen.getByRole('button', { name: 'Mind map node: Goals' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Mind map node: Central Topic' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Mind map node: Changed' })).toBeNull();
   });
 
@@ -95,68 +104,79 @@ describe('Mind Map view', () => {
 });
 
 describe('Mind Notes view', () => {
+  it('starts as an empty canvas with the default title', () => {
+    const { container } = renderApp();
+    switchToNotes();
+    expect(screen.getByRole('button', { name: 'Untitled Notes' })).toBeTruthy();
+    expect(countNoteItems()).toBe(0);
+    expect(container.querySelectorAll('.notes-connectors > g')).toHaveLength(0);
+  });
+
   it('keeps the title when deleting a note and persists changes across reloads', async () => {
     const { unmount } = renderApp();
     switchToNotes();
 
-    fireEvent.click(screen.getByRole('button', { name: /Mind Notes Demo/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Untitled Notes' }));
     const titleInput = screen.getByLabelText('Title') as HTMLInputElement;
     fireEvent.change(titleInput, { target: { value: 'Sprint Notes' } });
     fireEvent.keyDown(titleInput, { key: 'Enter' });
-    expect(screen.getByRole('button', { name: /Sprint Notes/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sprint Notes' })).toBeTruthy();
 
-    const sticky = screen.getByRole('button', { name: /Note: 💡 Brainstorming/ });
-    fireEvent.mouseDown(sticky);
+    addNote('sticky', 'Ideas');
+    addNote('sticky', 'Keep me');
+    const ideas = screen.getByRole('button', { name: 'Note: Ideas' });
+    fireEvent.mouseDown(ideas);
+    fireEvent.mouseUp(window);
     fireEvent.click(screen.getByRole('button', { name: 'Delete note' }));
-    expect(screen.queryByRole('button', { name: /Note: 💡 Brainstorming/ })).toBeNull();
-    expect(screen.getByRole('button', { name: /Sprint Notes/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Note: Ideas' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Note: Keep me' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sprint Notes' })).toBeTruthy();
 
     await waitFor(() => {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.notes) ?? 'null');
       expect(saved?.title).toBe('Sprint Notes');
-      expect(saved?.items).toHaveLength(3);
+      expect(saved?.items).toHaveLength(1);
+      expect(saved?.items[0].text).toBe('Keep me');
     });
 
     unmount();
     renderApp();
     // View mode and notes were restored.
-    expect(screen.getByRole('button', { name: /Sprint Notes/ })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Note: 💡 Brainstorming/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Sprint Notes' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Note: Keep me' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Note: Ideas' })).toBeNull();
   });
 
   it('connects two notes without dragging them and clears selection on background click / Escape', () => {
     const { container } = renderApp();
     switchToNotes();
     const connectorGroups = () => container.querySelectorAll('.notes-connectors > g');
-    expect(connectorGroups()).toHaveLength(2);
+    expect(connectorGroups()).toHaveLength(0);
 
-    // Add a sticky note (opens the inline editor), then finish editing.
-    fireEvent.click(screen.getByTitle('Add Sticky Note'));
-    const textarea = screen.getByLabelText('Note text');
-    fireEvent.blur(textarea);
-    const newNote = screen.getByRole('button', { name: 'Note: New Sticky Note' });
-    expect(connectorGroups()).toHaveLength(2);
+    const alpha = addNote('sticky', 'Alpha');
+    const beta = addNote('card', 'Beta');
+    expect(countNoteItems()).toBe(2);
+    expect(connectorGroups()).toHaveLength(0);
 
     // Enter connect mode: first click picks the source.
     fireEvent.click(screen.getByTitle('Connect two notes'));
     expect(screen.getByTitle('Connect two notes').textContent).toContain('Pick source');
 
-    const transformBefore = newNote.style.transform;
-    fireEvent.mouseDown(newNote, { clientX: 300, clientY: 300 });
+    const transformBefore = alpha.style.transform;
+    fireEvent.mouseDown(alpha, { clientX: 300, clientY: 300 });
     fireEvent.mouseMove(window, { clientX: 460, clientY: 420 });
     fireEvent.mouseUp(window);
-    expect(newNote.style.transform).toBe(transformBefore);
+    expect(alpha.style.transform).toBe(transformBefore);
     expect(screen.getByTitle('Connect two notes').textContent).toContain('Pick target');
 
     // Second click picks the target and creates one connector.
-    const card = screen.getByRole('button', { name: /Note: 📋 Architecture/ });
-    fireEvent.mouseDown(card, { clientX: 400, clientY: 400 });
+    fireEvent.mouseDown(beta, { clientX: 400, clientY: 400 });
     fireEvent.mouseUp(window);
-    expect(connectorGroups()).toHaveLength(3);
-    expect(screen.getByTitle('Connect two notes').textContent).toBeTruthy();
+    expect(connectorGroups()).toHaveLength(1);
+    expect(screen.getByTitle('Connect two notes').textContent).not.toContain('Pick');
 
     // Clicking the empty canvas deselects the note.
-    fireEvent.mouseDown(newNote);
+    fireEvent.mouseDown(alpha);
     fireEvent.mouseUp(window);
     expect(screen.getByRole('button', { name: 'Delete note' })).toBeTruthy();
     const canvas = container.querySelector('.canvas-grid') as HTMLElement;
@@ -166,24 +186,23 @@ describe('Mind Notes view', () => {
     expect(screen.queryByRole('button', { name: 'Delete note' })).toBeNull();
 
     // Escape also deselects.
-    fireEvent.mouseDown(card);
+    fireEvent.mouseDown(beta);
     fireEvent.mouseUp(window);
     expect(screen.getByRole('button', { name: 'Delete note' })).toBeTruthy();
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(screen.queryByRole('button', { name: 'Delete note' })).toBeNull();
   });
 
-  it('resizes and recolours a selected note and can undo both', () => {
+  it('resizes and recolours a selected note', () => {
     renderApp();
     switchToNotes();
-
-    const sticky = screen.getByRole('button', { name: /Note: 💡 Brainstorming/ });
+    const sticky = addNote('sticky', 'Alpha');
     fireEvent.mouseDown(sticky);
     fireEvent.mouseUp(window);
     expect(sticky.style.width).toBe('170px');
 
     // Resize via the corner handle.
-    const resizeHandle = screen.getByRole('button', { name: /Resize 💡 Brainstorming/ });
+    const resizeHandle = screen.getByRole('button', { name: 'Resize Alpha' });
     fireEvent.mouseDown(resizeHandle, { clientX: 100, clientY: 100 });
     fireEvent.mouseMove(window, { clientX: 160, clientY: 140 });
     fireEvent.mouseUp(window);
